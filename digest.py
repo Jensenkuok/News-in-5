@@ -71,11 +71,11 @@ def score_item(title, summary):
         if kw in b: score += 1
     return score
 
-def escape_md(text):
-    if not text: return ""
+def escape_md_text(s: str) -> str:
+    if not s: return ""
     for ch in r"_*[]()~`>#+-=|{}.!":
-        text = text.replace(ch, f"\\{ch}")
-    return text
+        s = s.replace(ch, f"\\{ch}")
+    return s
 
 def gather_items():
     seen = set()
@@ -102,17 +102,18 @@ def gather_items():
 
 def format_digest(items):
     date_str = datetime.now(WIB).strftime("%d %b %Y")
-    header = f"*Today’s Brief — Indonesia & SEA Fintech ({escape_md(date_str)})*"
+    header = f"*Today’s Brief — Indonesia & SEA Fintech ({escape_md_text(date_str)})*"
     if not items:
         return header + "\n\n_No fresh items found in the last window._"
 
     bullet_lines, total_words = [], 0
     for it in items:
-        title = escape_md(it["title"])
-        blurb = " ".join((it["summary"] or "").split())[:350]
-        total_words += len(blurb.split())
-        link = escape_md(it["url"])
-        bullet_lines.append(f"• *{title}* — {escape_md(blurb)} [Read]({link})")
+        title = escape_md_text(it["title"])
+        blurb_raw = " ".join((it["summary"] or "").split())[:350]
+        blurb = escape_md_text(blurb_raw)           # escape only text
+        url = it["url"]                              # DO NOT escape the URL
+        bullet_lines.append(f"• *{title}* — {blurb} [Read]({url})")
+        total_words += len(blurb_raw.split())
 
     read_mins = max(3, min(10, total_words // 160))
     footer = f"\n_{read_mins} min read • {len(items)} links • Sent 07:30 WIB_"
@@ -121,12 +122,8 @@ def format_digest(items):
 
 def send_telegram(text):
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
-    payload = {
-        "chat_id": CHAT_ID,
-        "text": text,
-        "parse_mode": "MarkdownV2",
-        "disable_web_page_preview": True
-    }
+    payload = {"chat_id": CHAT_ID, "text": text, "disable_web_page_preview": True}
+
     try:
         resp = requests.post(url, json=payload, timeout=12)
         resp.raise_for_status()
