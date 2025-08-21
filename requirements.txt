@@ -1,0 +1,6 @@
+feedparser
+readability-lxml
+requests
+sumy
+python-dateutil
+lxml_html_clean
