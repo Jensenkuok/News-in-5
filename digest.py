@@ -127,7 +127,15 @@ def send_telegram(text):
         "parse_mode": "MarkdownV2",
         "disable_web_page_preview": True
     }
-    requests.post(url, json=payload, timeout=12)
+    try:
+        resp = requests.post(url, json=payload, timeout=12)
+        resp.raise_for_status()
+        # Log Telegram API response for debugging
+        print("Telegram response:", resp.json())
+    except Exception as e:
+        print("Failed to send Telegram message:", e)
+        if hasattr(e, 'response') and e.response is not None:
+            print("Telegram error response:", e.response.text)
 
 if __name__ == "__main__":
     items = gather_items()
